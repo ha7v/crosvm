@@ -640,6 +640,7 @@ pub fn create_virtio_snd_device(
 ///
 /// The child's pid is labelled the way the media helper's is, so a snd helper that dies is a
 /// logged crash rather than a stray child waved through (`logs/vpu_wp/M3.md` §9 item 3).
+#[cfg(feature = "audio")]
 fn create_unprivileged_virtio_snd_device(
     protection_type: ProtectionType,
     mut snd_params: SndParameters,
