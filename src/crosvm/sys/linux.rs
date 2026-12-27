@@ -21,7 +21,6 @@ pub(crate) mod pci_hotplug_manager;
 mod simplefb_display;
 #[cfg(all(feature = "kms_display", target_os = "android"))]
 pub(crate) mod kms_takeover;
-#[cfg(feature = "audio")]
 mod vcpu;
 
 #[cfg(all(feature = "pvclock", target_arch = "aarch64"))]

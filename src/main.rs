@@ -728,6 +728,7 @@ fn prepare_argh_args<I: IntoIterator<Item = String>>(args_iter: I) -> Vec<String
                 args.push("--host-ip".to_string());
             }
             "-h" => args.push("--help".to_string()),
+            "--version" if args.len() == 1 => args.push("version".to_string()),
             arg if is_flag(arg) => {
                 // Split `--arg=val` into `--arg val`, since argh doesn't support the former.
                 if let Some((key, value)) = arg.split_once("=") {
