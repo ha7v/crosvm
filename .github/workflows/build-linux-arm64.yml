@@ -1,0 +1,79 @@
+name: Build Linux arm64
+
+on:
+  push:
+    branches: [ci/linux-glibc-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      SHIM_TARGET: aarch64-unknown-none-softfloat
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils build-essential clang libclang-dev libcap-dev \
+            pkg-config protobuf-compiler python3
+          rustup toolchain install stable --profile minimal --target "$SHIM_TARGET"
+          rustc -vV | grep '^host: aarch64-unknown-linux-gnu$'
+
+      - name: Populate third_party/minijail symlink
+        run: |
+          git init -q ../minijail
+          git -C ../minijail fetch --depth=1 https://android.googlesource.com/platform/external/minijail \
+            ab6cd0f786481e2deecfe6f8563ae0d2416bd460
+          git -C ../minijail checkout --detach FETCH_HEAD
+          test -f third_party/minijail/rust/minijail/Cargo.toml
+
+      - name: Build and verify the embedded boot shim
+        working-directory: droidvm-shim
+        run: |
+          cargo build --release --locked --target "$SHIM_TARGET"
+          elf="target/$SHIM_TARGET/release/droidvm-shim"
+          bin=../hypervisor/src/gunyah/shim.bin
+          objdump -d --no-show-raw-insn "$elf" | awk '
+            /^[[:space:]]*[[:xdigit:]]+:/ {
+              n++
+              if ($2 ~ /^f/ || /[[:space:],{][bhsdqvz][0-9]+([.,}]|$)/) { print; bad++ }
+            }
+            END { printf "FP/SIMD instructions: %d\n", bad; exit (!n || bad > 0) }'
+          end=$(nm "$elf" | awk '$3 == "_shim_end" {print $1}')
+          [[ "$end" =~ ^[[:xdigit:]]+$ ]]
+          printf '_shim_end: %#x\n' "0x$end"
+          (( 0x$end <= 0x200000 ))
+          objcopy -O binary "$elf" "$bin"
+          stat -c 'shim.bin: %s bytes' "$bin"
+          test -s "$bin" && test "$(stat -c%s "$bin")" -le 1048576
+
+      - name: Build native crosvm
+        run: |
+          cargo build --release --no-default-features \
+            --features gunyah,geniezone,balloon,qcow,net,usb,gdb,gdbstub,gdbstub_arch
+          strip target/release/crosvm
+          python3 - <<'PY'
+          from pathlib import Path
+          shim = Path("hypervisor/src/gunyah/shim.bin").read_bytes()
+          assert shim and shim in Path("target/release/crosvm").read_bytes()
+          PY
+          target/release/crosvm --version
+          sha256sum target/release/crosvm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crosvm-linux-arm64
+          path: target/release/crosvm
+          if-no-files-found: error
