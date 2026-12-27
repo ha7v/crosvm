@@ -4,9 +4,9 @@
 
 use std::cmp::min;
 use std::fs::File;
-use std::intrinsics::copy_nonoverlapping;
 use std::io;
 use std::mem::size_of;
+use std::ptr::copy_nonoverlapping;
 use std::ptr::read_unaligned;
 use std::ptr::read_volatile;
 use std::ptr::write_unaligned;
