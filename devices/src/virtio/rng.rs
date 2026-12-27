@@ -14,7 +14,7 @@ use base::EventToken;
 use base::RawDescriptor;
 use base::WaitContext;
 use base::WorkerThread;
-use rand::rngs::OsRng;
+use rand::rngs::ThreadRng;
 use rand::RngCore;
 use snapshot::AnySnapshot;
 use vm_memory::GuestMemory;
@@ -36,6 +36,7 @@ struct Worker {
 
 impl Worker {
     fn process_queue(&mut self) {
+        let mut rng = ThreadRng::default();
         let mut rand_bytes = [0u8; CHUNK_SIZE];
         let mut needs_interrupt = false;
 
@@ -44,7 +45,6 @@ impl Worker {
             while writer.available_bytes() > 0 {
                 let chunk_size = writer.available_bytes().min(CHUNK_SIZE);
                 let chunk = &mut rand_bytes[..chunk_size];
-                let mut rng = rand::rng();
                 rng.fill_bytes(chunk);
                 if let Err(e) = writer.write_all(chunk) {
                     warn!("Failed to write random data to the guest: {}", e);
