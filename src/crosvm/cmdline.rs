@@ -2172,8 +2172,8 @@ pub struct RunCommand {
     #[argh(switch)]
     #[serde(skip)]
     #[merge(strategy = overwrite_option)]
-    /// (EXPERIMENTAL, Gunyah only) run protected, but SHARE the guest's RAM to it at run time
-    /// instead of lending it before boot, so the host can still reach it. A boot shim inside the
+    /// (EXPERIMENTAL, requires --hypervisor gunyah) run protected, but SHARE the guest's RAM
+    /// at run time instead of lending it before boot, so the host can still reach it. A boot shim inside the
     /// VM accepts the memory before the payload runs. Removes the need for a bounce pool, and so
     /// for a guest kernel built with CONFIG_RESTRICTED_DMA_POOL
     protected_vm_pseudo_unprotected: Option<bool>,
