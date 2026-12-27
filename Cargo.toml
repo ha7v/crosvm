@@ -336,7 +336,7 @@ default-no-sandbox = []
 arc_quota = ["devices/arc_quota"]
 
 ## Enables use of Android AAudio virtio-snd backend.
-audio_aaudio = ["devices/audio_aaudio"]
+audio_aaudio = ["dep:android_audio", "devices/audio_aaudio"]
 
 ## Stub implementation of Android AAudio NDK library. This is only used for building and testing the
 ## Android audio on a non-Android target
@@ -574,7 +574,7 @@ gpu_display = { path = "gpu_display", optional = true }
 minijail = "*" # provided by ebuild
 p9 = "0.3.1"
 vhost = { path = "vhost" }
-android_audio = { path = "android_audio"}
+android_audio = { path = "android_audio", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 anti_tamper = { path = "vendor/generic/anti_tamper" }

@@ -451,7 +451,7 @@ pub fn droidvm_snd_config(params: &Parameters, snd_data: &SndData) -> DroidVmSnd
 ///
 /// Only the Android backend has a table to read; elsewhere there is nothing to ask, and the
 /// configuration is the only source.
-#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(feature = "audio_aaudio")]
 fn endpoint_properties(device_table: &str, key: &str, input: bool) -> (u32, u8, u32) {
     if device_table.is_empty() {
         return (0, 0, 0);
@@ -469,7 +469,7 @@ fn endpoint_properties(device_table: &str, key: &str, input: bool) -> (u32, u8, 
 }
 
 /// What the endpoint runs at, for a device that names one. `None` where there is nothing to ask.
-#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(feature = "audio_aaudio")]
 fn endpoint_native(
     device_table: &str,
     device: Option<&PCMDeviceParameters>,
@@ -484,7 +484,7 @@ fn endpoint_native(
 
 /// One probe per endpoint per process. Opening a stream is cheap but not free, and both the PCM
 /// descriptors and the vendor block want the same answer.
-#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(feature = "audio_aaudio")]
 fn probe_once(
     path: &std::path::Path,
     key: &str,
@@ -502,7 +502,7 @@ fn probe_once(
         .or_insert_with(|| android_audio::probe_native(path, key, input))
 }
 
-#[cfg(not(any(target_os = "android", target_os = "linux")))]
+#[cfg(not(feature = "audio_aaudio"))]
 fn endpoint_properties(_device_table: &str, _key: &str, _input: bool) -> (u32, u8, u32) {
     (0, 0, 0)
 }
@@ -590,6 +590,7 @@ struct DeviceCaps {
 /// A ceiling rather than a single value: the guest resamples in one step to reach the endpoint,
 /// so a source already at 16kHz is better sent as 16kHz than upsampled here and downsampled
 /// again there.
+#[cfg(feature = "audio_aaudio")]
 fn rates_up_to(hz: u32) -> u64 {
     const RATES: [(u8, u32); 14] = [
         (VIRTIO_SND_PCM_RATE_5512, 5512),
@@ -642,7 +643,7 @@ fn rates_up_to(hz: u32) -> u64 {
 ///
 /// So the format the guest should prefer is expressed as an order instead, which steers nothing
 /// today but costs nothing either, and the samples are converted on the way to the endpoint.
-#[cfg(any(target_os = "android", target_os = "linux"))]
+#[cfg(feature = "audio_aaudio")]
 fn device_caps(
     devices: &[PCMDeviceParameters],
     device_table: &str,
@@ -666,7 +667,7 @@ fn device_caps(
 }
 
 /// Nothing to ask on a platform with no endpoint table, so nothing is narrowed.
-#[cfg(not(any(target_os = "android", target_os = "linux")))]
+#[cfg(not(feature = "audio_aaudio"))]
 fn device_caps(
     _devices: &[PCMDeviceParameters],
     _device_table: &str,
